@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -8,7 +9,11 @@ from motor_wfm import (
     gerar_pausas_nr17
 )
 
-st.set_page_config(page_title="Dimensionamento (WFM) - B&T@)", layout="wide")
+st.set_page_config(
+    page_title="Flux - Workforce Management",
+    page_icon="logo_flux.png" if os.path.exists("logo_flux.png") else "📊",
+    layout="wide"
+)
 
 # --- ESTILO VISUAL (CARTÕES & BORDAS DA BARRA LATERAL) ---
 st.markdown("""
@@ -36,10 +41,17 @@ section[data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"]
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown(
-    "<h1 style='text-align: center; margin-bottom: 35px;'>📊 Dimensionamento (WFM) - B&T@)</h1>",
-    unsafe_allow_html=True
-)
+# --- LOGO E CABEÇALHO CENTRALIZADO ---
+if os.path.exists("logo_flux.png"):
+    c_esq, c_centro, c_dir = st.columns([1.2, 2, 1.2])
+    with c_centro:
+        st.image("logo_flux.png", use_container_width=True)
+    st.markdown("<div style='margin-bottom: 25px;'></div>", unsafe_allow_html=True)
+else:
+    st.markdown(
+        "<h1 style='text-align: center; margin-bottom: 35px;'>Flux - Workforce Management</h1>",
+        unsafe_allow_html=True
+    )
 
 # --- BARRA LATERAL ---
 with st.sidebar:
