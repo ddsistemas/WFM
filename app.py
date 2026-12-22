@@ -93,7 +93,7 @@ with st.sidebar:
             vol_dia = int(round(vol_detectado * (1 + crescimento_pct / 100.0)))
             st.caption(f"Volume base detectado: **{vol_detectado:,}** | Projetado: **{vol_dia:,}**")
         else:
-            vol_dia = st.number_input("Volume Previsto Dia (ligações)", min_value=10, max_value=500000, value=vol_detectado, step=100)
+            vol_dia = st.number_input("Volume Previsto Dia (ligações)", min_value=10, max_value=500000, value=max(10, vol_detectado), step=100)
 
         usar_tma_faixa = st.checkbox("Usar TMA específico de cada faixa horária", value=True)
         tma_global = st.number_input("TMA Global / Fallback (segundos)", min_value=30, max_value=3600, value=tma_detectado, step=10)
