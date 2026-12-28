@@ -891,6 +891,11 @@
       const pctTransf = totAtend > 0 ? (totTransf / totAtend) * 100 : 0;
 
       const totAtrasoPausa = fPaus.reduce((a, r) => a + r._atraso, 0);
+      const falhaAutoRows = fPaus.filter(r => {
+        const k = normKey(r._tipo);
+        return k.includes('pausa automatica excedido') || k.includes('pausa automatica excedida');
+      });
+      const totFalhaAutoSec = falhaAutoRows.reduce((a, r) => a + r._dur, 0);
       const toiletRows = fPaus.filter(r => normKey(r._tipo) === 'toilet');
       const totToiletQtd = toiletRows.length;
       const totToiletSec = toiletRows.reduce((a, r) => a + r._dur, 0);
@@ -909,7 +914,7 @@
       $('kpi-pesquisa-transf').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
       $('kpi-nota-pesquisa').textContent = mediaNota.toFixed(2).replace('.', ',');
       $('kpi-nota-pesquisa-sub').textContent = `${totResp.toLocaleString('pt-BR')} resp. (N1 • Sup • SAC)`;
-      $('kpi-pausas').textContent = fmtHMS(totAtrasoPausa);
+      $('kpi-pausas').textContent = fmtHMS(totFalhaAutoSec);
       $('kpi-pausas-sub').textContent = `Toilet: ${totToiletQtd} • tempo de pausa: ${fmtHMS(totToiletSec)}`;
       $('kpi-login').textContent = fmtHMS(mediaLogado);
       $('kpi-login-sub').textContent = `Atraso login: ${fmtHMS(totAtrasoLogin)}`;
