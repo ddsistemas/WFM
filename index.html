@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desempenho Individual - Turismo | Clube Bancorbrás</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .nav-item.active {
+      background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Barra Lateral -->
+  <aside class="w-full lg:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 lg:min-h-screen">
+    <div class="p-5 flex items-center gap-3 border-b border-slate-800">
+      <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0">
+        <i data-lucide="headset" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <p class="text-sm font-bold text-white leading-tight">Individual Turismo</p>
+        <p class="text-xs text-slate-400">Desempenho Individual</p>
+      </div>
+    </div>
+
+    <nav class="p-4 flex-1 space-y-6">
+      <div>
+        <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Monitoramento</p>
+        <ul class="space-y-1">
+          <li>
+            <button data-tab="dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+              <span>Desempenho Individual</span>
+            </button>
+          </li>
+          <li>
+            <button data-tab="atendidas" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+              <i data-lucide="phone-incoming" class="w-4 h-4"></i>
+              <span>Atendidas &amp; Pesquisa</span>
+            </button>
+          </li>
+          <li>
+            <button data-tab="pausas" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+              <i data-lucide="pause-circle" class="w-4 h-4"></i>
+              <span>Pausas &amp; Limites</span>
+            </button>
+          </li>
+          <li>
+            <button data-tab="login" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+              <span>Login &amp; Jornada</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    <div class="p-4 border-t border-slate-800 text-[11px] text-slate-400">
+      <p id="status-autoload">Carregando bases do GitHub...</p>
+    </div>
+  </aside>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 flex flex-col min-w-0">
+    <!-- Cabeçalho -->
+    <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex-1 text-center lg:text-center">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Desempenho Individual</h1>
+      </div>
+      <!-- Logo apenas símbolo em tamanho maior -->
+      <div class="flex items-center justify-center shrink-0" title="Clube Bancorbrás">
+        <svg class="w-16 h-16" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 8C64 8 76 16 80 28C66 28 54 22 50 8Z" fill="#7C3AED"/>
+          <path d="M92 50C92 64 84 76 72 80C72 66 78 54 92 50Z" fill="#F97316"/>
+          <path d="M50 92C36 92 24 84 20 72C34 72 46 78 50 92Z" fill="#84CC16"/>
+          <path d="M8 50C8 36 16 24 28 20C28 34 22 46 8 50Z" fill="#06B6D4"/>
+        </svg>
+      </div>
+    </header>
+
+    <!-- Filtros Globais -->
+    <section class="bg-white border-b border-slate-200 px-6 py-3">
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[140px]">
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Trimestre</label>
+          <select id="filter-trimestre" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos os Trimestres</option>
+          </select>
+        </div>
+        <div class="flex-1 min-w-[140px]">
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Mês</label>
+          <select id="filter-mes" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos os Meses</option>
+          </select>
+        </div>
+        <div class="flex-1 min-w-[160px]">
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Supervisor</label>
+          <select id="filter-supervisor" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos Supervisores</option>
+          </select>
+        </div>
+        <div class="flex-1 min-w-[150px]">
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Setor</label>
+          <select id="filter-setor" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos Setores</option>
+          </select>
+        </div>
+        <div class="flex-[1.3] min-w-[190px]">
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Agente</label>
+          <select id="filter-agente" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos Agentes</option>
+          </select>
+        </div>
+        <button id="btn-reset-filters" title="Limpar Filtros" class="p-2 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-export-excel" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Exportar Excel</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Área de Conteúdo -->
+    <div class="p-6 flex-1 space-y-6">
+
+      <!-- Identificação do Agente Selecionado -->
+      <div id="selected-agent-banner" class="hidden -mb-2">
+        <p id="selected-agent-name" class="text-lg font-bold text-slate-900 leading-tight"></p>
+        <p id="selected-agent-supervisor" class="text-xs font-medium text-slate-500 mt-0.5"></p>
+      </div>
+
+      <!-- ABA: DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          <!-- 1. Atendidas -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">Atendidas</p>
+              <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <i data-lucide="phone-incoming" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-atendidas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0</p>
+            <p id="kpi-atendidas-sub" class="text-xs text-emerald-600 font-semibold mt-1">Transferidas: 0</p>
+          </div>
+
+          <!-- 2. TMA (média da coluna conversação) -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">TMA</p>
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="timer" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-tma" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">00:00</p>
+            <p id="kpi-tma-sub" class="text-xs text-slate-500 font-medium mt-1">Tempo de conversação</p>
+          </div>
+
+          <!-- 3. % Atingimento Pesquisa -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">% Atingimento Pesquisa</p>
+              <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <i data-lucide="smile" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-pesquisa" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0%</p>
+            <p id="kpi-pesquisa-sub" class="text-xs text-slate-500 mt-1">Meta: 85%</p>
+            <p id="kpi-pesquisa-transf" class="text-xs font-semibold text-blue-600 mt-0.5">Transferidas: 0</p>
+          </div>
+
+          <!-- 4. Média Nota Pesquisa (N1, Suporte, SAC) -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">Média Nota Pesquisa</p>
+              <div class="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <i data-lucide="star" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-nota-pesquisa" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0,00</p>
+            <p id="kpi-nota-pesquisa-sub" class="text-xs text-slate-500 mt-1">0 resp. (N1 • Sup • SAC)</p>
+          </div>
+
+          <!-- 5. Atraso de Pausas -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">Atraso de Pausas</p>
+              <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <i data-lucide="coffee" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-pausas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">00:00:00</p>
+            <p id="kpi-pausas-sub" class="text-xs text-slate-600 font-medium mt-1">Toilet: 0 • tempo de pausa: 00:00:00</p>
+          </div>
+
+          <!-- 6. Média Logado / Dia -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">Média Logado / Dia</p>
+              <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-login" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">00:00:00</p>
+            <p id="kpi-login-sub" class="text-xs text-red-600 font-medium mt-1">Atraso login: 00:00:00</p>
+          </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-start justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Evolução Diária de Atendidas vs. Nota de Pesquisa</h2>
+                <p class="text-xs text-slate-500">Volume atendido (barras) e satisfação média (linha)</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-[11px] font-semibold">Eixo duplo</span>
+            </div>
+            <div class="h-64">
+              <canvas id="chart-evolucao"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-start justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Top Agentes por Satisfação / % Atingimento</h2>
+                <p class="text-xs text-slate-500">Distribuição de metas e ranking dos melhores resultados</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Meta: 85%</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div class="h-52">
+                <canvas id="chart-distribuicao"></canvas>
+              </div>
+              <div class="sm:col-span-2 h-52">
+                <canvas id="chart-top-agentes"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ranking Geral -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Ranking Geral de Desempenho (Turismo)</h2>
+              <p class="text-xs text-slate-500">Consolidado por agente com base nos filtros selecionados</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-500 font-medium">Ordenar:</label>
+              <select id="ranking-sort" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
+                <option value="ating">Maior % Atingimento</option>
+                <option value="atendidas">Mais Atendidas</option>
+                <option value="tma">Menor TMA</option>
+                <option value="pausa">Maior Atraso Pausa</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3 text-right">Atendidas</th>
+                  <th class="px-4 py-3 text-right">Transferidas</th>
+                  <th class="px-4 py-3 text-right">TMA</th>
+                  <th class="px-4 py-3 text-right">% Atingimento</th>
+                  <th class="px-4 py-3 text-right">Atraso Pausa</th>
+                  <th class="px-4 py-3 text-right">Atraso Login</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-ranking" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA: ATENDIDAS & PESQUISA -->
+      <section id="tab-atendidas" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Detalhamento de Atendidas (Base Filtrada)</h2>
+            <p class="text-xs text-slate-500">Exibindo até 200 registros mais recentes conforme os filtros</p>
+          </div>
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Data</th>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3 text-right">Atendidas</th>
+                  <th class="px-4 py-3 text-right">Transferidas</th>
+                  <th class="px-4 py-3 text-right">Conversação</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-atendidas" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA: PAUSAS & LIMITES -->
+      <section id="tab-pausas" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Resumo de Pausas por Agente</h2>
+            <p class="text-xs text-slate-500">Atrasos considerando Pausa - 10-1, Pausa 10-1, Pausa - 10-2, Pausa 10-2, Pausa 20, Alimentação - 20 e Pausa por Falha (Tempo da pausa automática excedido)</p>
+          </div>
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3 text-right">Soma de Duração</th>
+                  <th class="px-4 py-3 text-right">Atraso</th>
+                  <th class="px-4 py-3 text-right">Toilet (Qtd)</th>
+                  <th class="px-4 py-3 text-right">Toilet (Tempo)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-pausas-resumo" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Resumo de Pausas (Exceto NR-17)</h2>
+            <p class="text-xs text-slate-500">Consolidado por tipo de pausa fora da NR-17 (desconsiderando Pausa - 10-1, Pausa 10-1, Pausa - 10-2, Pausa 10-2, Pausa 20, Alimentação - 20 e Pausa por Falha - Tempo da pausa automática excedido)</p>
+          </div>
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Tipo de Pausa</th>
+                  <th class="px-4 py-3 text-right">Qtd. Ocorrências</th>
+                  <th class="px-4 py-3 text-right">Tempo Total (HH:MM:SS)</th>
+                  <th class="px-4 py-3 text-right">Total em Minutos</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-pausas-nao-nr17" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA: LOGIN & JORNADA -->
+      <section id="tab-login" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Detalhamento de Login &amp; Jornada</h2>
+            <p class="text-xs text-slate-500">Exibindo até 200 registros mais recentes conforme os filtros</p>
+          </div>
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Data</th>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3 text-right">Login</th>
+                  <th class="px-4 py-3 text-right">Logoff</th>
+                  <th class="px-4 py-3 text-right">Tempo Logado</th>
+                  <th class="px-4 py-3 text-right">Atraso Login</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-login" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    // ===== Regras e Limites Padrão =====
+    const PAUSAS_ATRASO_PERMITIDAS = new Set([
+      'pausa 10-1', 'pausa - 10-1', 'pausa-10-1',
+      'pausa 10-2', 'pausa - 10-2', 'pausa-10-2',
+      'pausa 20', 'pausa - 20', 'pausa-20',
+      'alimentacao - 20', 'alimentacao 20', 'alimentacao-20',
+      'pausa por falha (tempo da pausa automatica excedido)'
+    ]);
+
+    const isPausaAtrasoPermitida = tipo => {
+      const k = normKey(tipo);
+      return PAUSAS_ATRASO_PERMITIDAS.has(k) || k.includes('tempo da pausa automatica excedido');
+    };
+
+    const DEFAULT_LIMITES = [
+      { tipo: 'Pausa 10-1', limite: '00:10:59' },
+      { tipo: 'Pausa - 10-1', limite: '00:10:59' },
+      { tipo: 'Pausa 10-2', limite: '00:10:59' },
+      { tipo: 'Pausa - 10-2', limite: '00:10:59' },
+      { tipo: 'Pausa 20', limite: '00:20:59' },
+      { tipo: 'Pausa - 20', limite: '00:20:59' },
+      { tipo: 'Alimentação - 20', limite: '00:20:59' },
+      { tipo: 'Alimentação 20', limite: '00:20:59' },
+      { tipo: 'Almoço', limite: '00:20:59' },
+      { tipo: 'Atendimento Ativo', limite: '05:00:00' },
+      { tipo: 'Digitação', limite: '02:00:00' },
+      { tipo: 'Feed-Back', limite: '02:00:00' },
+      { tipo: 'Login', limite: '02:00:00' },
+      { tipo: 'Manutenção', limite: '02:00:00' },
+      { tipo: 'Pausa', limite: '02:00:00' },
+      { tipo: 'Pausa Ativo', limite: '02:00:00' },
+      { tipo: 'Pausa chat - BAC', limite: '02:00:00' },
+      { tipo: 'Pausa por Falha (Chamada rejeitada)', limite: '02:00:00' },
+      { tipo: 'Pausa por Falha (Não alterou seu estado após login)', limite: '00:01:00' },
+      { tipo: 'Pausa por Falha (Não atendeu chamada encaminhada)', limite: '02:00:00' },
+      { tipo: 'Pausa por Falha (Tempo da pausa automática excedido)', limite: '00:00:00' },
+      { tipo: 'Pausa por Falha (Tempo de pausa controlada excedido)', limite: '00:00:00' },
+      { tipo: 'Pausa Sistema', limite: '02:00:00' },
+      { tipo: 'Toilet', limite: '02:00:00' },
+      { tipo: 'Treinamento', limite: '02:00:00' },
+      { tipo: 'Troca de turno', limite: '02:00:00' },
+      { tipo: 'Laboral', limite: '00:25:00' },
+      { tipo: 'Pós-vendas BAC', limite: '02:00:00' },
+      { tipo: 'Atendimento_Presencial_Lojas', limite: '06:00:00' }
+    ];
+
+    const state = {
+      atendidas: [],
+      pesquisa: [],
+      pausas: [],
+      login: [],
+      depara: [],
+      limites: [...DEFAULT_LIMITES],
+      charts: { evolucao: null, dist: null, top: null }
+    };
+
+    // ===== Utilitários =====
+    const normKey = str => String(str || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().trim().replace(/\s+/g, ' ');
+
+    const getVal = (row, keys) => {
+      const entries = Object.entries(row);
+      // Primeiro: busca correspondência exata (evita pegar telefone/protocolo)
+      for (const k of keys) {
+        const nk = normKey(k);
+        const found = entries.find(([ek]) => normKey(ek) === nk);
+        if (found && found[1] !== undefined && found[1] !== null && found[1] !== '') return found[1];
+      }
+      // Segundo: busca parcial
+      for (const k of keys) {
+        const nk = normKey(k);
+        const found = entries.find(([ek]) => normKey(ek).includes(nk));
+        if (found && found[1] !== undefined && found[1] !== null && found[1] !== '') return found[1];
+      }
+      return '';
+    };
+
+    function toSeconds(val) {
+      if (val === undefined || val === null || val === '') return 0;
+      if (typeof val === 'number') {
+        if (val > 0 && val < 10) return Math.round(val * 86400);
+        return Math.round(val);
+      }
+      if (val instanceof Date) {
+        return val.getHours() * 3600 + val.getMinutes() * 60 + val.getSeconds();
+      }
+      const s = String(val).trim();
+      const mDay = s.match(/^(\d+)\.(\d{1,2}):(\d{2}):(\d{2})$/);
+      if (mDay) {
+        return (+mDay[1]) * 86400 + (+mDay[2]) * 3600 + (+mDay[3]) * 60 + (+mDay[4]);
+      }
+      const mHMS = s.match(/(\d{1,3}):(\d{2}):(\d{2})/);
+      if (mHMS) {
+        return (+mHMS[1]) * 3600 + (+mHMS[2]) * 60 + (+mHMS[3]);
+      }
+      const mHM = s.match(/^(\d{1,2}):(\d{2})$/);
+      if (mHM) return (+mHM[1]) * 3600 + (+mHM[2]) * 60;
+      const num = parseFloat(s.replace(',', '.'));
+      return isNaN(num) ? 0 : Math.round(num);
+    }
+
+    function fmtHMS(sec) {
+      sec = Math.max(0, Math.round(Number(sec) || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function fmtMS(sec) {
+      sec = Math.max(0, Math.round(Number(sec) || 0));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function parseDateBR(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        return `${String(val.getDate()).padStart(2, '0')}/${String(val.getMonth() + 1).padStart(2, '0')}/${val.getFullYear()}`;
+      }
+      if (typeof val === 'number' && val > 20000) {
+        const d = new Date((val - 25569) * 86400 * 1000);
+        return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
+      }
+      const s = String(val).trim();
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+      const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (br) return `${br[1]}/${br[2]}/${br[3]}`;
+      return '';
+    }
+
+    function getMesTrimestre(dataBR) {
+      const m = String(dataBR || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!m) return { mes: '', tri: '' };
+      const mesNum = parseInt(m[2], 10);
+      const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+      const tri = `${Math.ceil(mesNum / 3)}º Tri ${m[3]}`;
+      return { mes: `${meses[mesNum - 1]}/${m[3]}`, tri };
+    }
+
+    function lookupDePara(agenteRaw) {
+      const raw = String(agenteRaw || '').trim();
+      if (!raw) return { nome: 'Sem Nome', supervisor: 'Sem Supervisor', setor: 'Turismo', horario: '' };
+      const k = normKey(raw);
+      const found = state.depara.find(d => normKey(d.login) === k || normKey(d.nome) === k);
+      if (found) {
+        return {
+          nome: found.nome || raw,
+          supervisor: found.supervisor || 'Sem Supervisor',
+          setor: found.setor || 'Turismo',
+          horario: found.horario || ''
+        };
+      }
+      return { nome: raw, supervisor: 'Sem Supervisor', setor: 'Turismo', horario: '' };
+    }
+
+    function getTurnoPrevisto(loginSec, logoffSec, horarioDePara) {
+      if (horarioDePara) {
+        const s = toSeconds(horarioDePara);
+        if (s > 0) return s;
+      }
+      if (logoffSec && logoffSec > 0) {
+        const entradaEstimada = logoffSec - 21600;
+        const turnos = [8, 10, 12, 13, 14].map(h => h * 3600);
+        let best = turnos[0];
+        let minDiff = Math.abs(entradaEstimada - best);
+        for (const t of turnos) {
+          const diff = Math.abs(entradaEstimada - t);
+          if (diff < minDiff) { minDiff = diff; best = t; }
+        }
+        return best;
+      }
+      const turnos = [8, 10, 12, 13, 14].map(h => h * 3600);
+      let best = turnos[0];
+      let minDiff = Math.abs(loginSec - best);
+      for (const t of turnos) {
+        const diff = Math.abs(loginSec - t);
+        if (diff < minDiff) { minDiff = diff; best = t; }
+      }
+      return best;
+    }
+
+    // ===== Processamento de Arquivos =====
+    function processWorkbook(wb, type) {
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      const rawMatrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+      if (type === 'depara') {
+        state.depara = rows.map(r => ({
+          login: getVal(r, ['login', 'usuario', 'agente']),
+          nome: getVal(r, ['nome completo', 'nome', 'agente']),
+          supervisor: getVal(r, ['supervisor', 'gestor']) || 'Sem Supervisor',
+          setor: getVal(r, ['setor', 'operacao', 'area']) || 'Turismo',
+          horario: getVal(r, ['horario', 'entrada', 'escala', 'turno'])
+        })).filter(d => d.nome || d.login);
+        return;
+      }
+
+      if (type === 'limites') {
+        const parsed = rows.map(r => ({
+          tipo: String(getVal(r, ['tipo de pausa', 'tipo evento', 'tipo', 'pausa', 'evento'])).trim(),
+          limite: getVal(r, ['limite', 'tempo limite', 'tempo'])
+        })).filter(l => l.tipo);
+        if (parsed.length) state.limites = parsed;
+        recalculatePauses();
+        return;
+      }
+
+      if (type === 'atendidas') {
+        const DESTINOS_VALIDOS = new Set(['8001', '8003', '8013']);
+        state.atendidas = rows.map(r => {
+          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
+          const info = lookupDePara(agRaw);
+          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio']));
+          const { mes, tri } = getMesTrimestre(dataBR);
+
+          // Fórmulas exatas das colunas Z (Atendidas) e AA (Transferidas)
+          const condDeslig = normKey(getVal(r, ['condicao de desligamento', 'condicao desligamento']));
+          const destTransf = String(getVal(r, ['destino transferencia', 'destino transf', 'destino_transferencia']) || '').trim().replace(/\.0$/, '');
+          const isDestinoValido = DESTINOS_VALIDOS.has(destTransf);
+
+          let qtd = 0;
+          if (condDeslig === 'chamada normal' || (condDeslig === 'chamada transferida' && isDestinoValido)) {
+            qtd = 1;
+          } else if (!condDeslig && getVal(r, ['atendidas', 'qtd', 'quantidade', 'chamadas']) !== '') {
+            // Fallback caso a planilha já venha consolidada sem a coluna Condição de Desligamento
+            qtd = Number(getVal(r, ['atendidas', 'qtd', 'quantidade', 'chamadas'])) || 0;
+          }
+
+          const transf = isDestinoValido ? 1 : 0;
+          // Coluna H (Tempo de Conversação) já vem em segundos na planilha Atendidas
+          const convRaw = getVal(r, ['tempo de conversacao', 'tempo conversacao', 'conversacao', 'conv', 'falando']);
+          let conv = 0;
+          if (typeof convRaw === 'number') {
+            conv = Math.round(convRaw);
+          } else if (convRaw !== '' && convRaw !== null && convRaw !== undefined) {
+            const sConv = String(convRaw).trim();
+            if (!sConv.includes(':') && !isNaN(parseFloat(sConv.replace(',', '.')))) {
+              conv = Math.round(parseFloat(sConv.replace(',', '.')));
+            } else {
+              conv = toSeconds(convRaw);
+            }
+          }
+          return {
+            _data: dataBR,
+            _mes: mes,
+            _tri: tri,
+            _agente: info.nome,
+            _supervisor: info.supervisor,
+            _setor: info.setor,
+            _qtd: qtd,
+            _transf: transf,
+            _conv: conv
+          };
+        }).filter(r => r._agente);
+        return;
+      }
+
+      if (type === 'pausas') {
+        state.pausas = rows.map(r => {
+          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
+          const info = lookupDePara(agRaw);
+          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio', 'data inicial']));
+          const { mes, tri } = getMesTrimestre(dataBR);
+          const tipo = String(getVal(r, ['tipo evento', 'tipo de pausa', 'tipo', 'pausa', 'evento', 'descricao']) || '').trim();
+          const durVal = getVal(r, ['duracao', 'tempo', 'tempo de pausa', 'total']);
+          let durSec = toSeconds(durVal);
+          if (!durSec) {
+            const iniSec = toSeconds(getVal(r, ['inicio', 'hora inicio', 'data inicial']));
+            const fimSec = toSeconds(getVal(r, ['fim', 'hora fim', 'termino', 'data final']));
+            if (fimSec > iniSec && iniSec > 0) durSec = fimSec - iniSec;
+          }
+          return {
+            _data: dataBR,
+            _mes: mes,
+            _tri: tri,
+            _agente: info.nome,
+            _supervisor: info.supervisor,
+            _setor: info.setor,
+            _tipo: tipo,
+            _dur: durSec,
+            _limite: 0,
+            _atraso: 0
+          };
+        }).filter(r => r._agente && r._tipo);
+        recalculatePauses();
+        return;
+      }
+
+      if (type === 'pesquisa') {
+        state.pesquisa = rows.map(r => {
+          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
+          const info = lookupDePara(agRaw);
+          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio', 'data inicial']));
+          const { mes, tri } = getMesTrimestre(dataBR);
+          const notaRaw = getVal(r, ['nota', 'resposta 1', 'resposta', 'avaliacao', 'pesquisa', 'valor']);
+          const notaNum = parseFloat(String(notaRaw || '').replace(',', '.').replace(/[^\d.]/g, ''));
+          return {
+            _data: dataBR,
+            _mes: mes,
+            _tri: tri,
+            _agente: info.nome,
+            _supervisor: info.supervisor,
+            _setor: info.setor,
+            _nota: isNaN(notaNum) ? 0 : notaNum
+          };
+        }).filter(r => r._agente && r._nota >= 0);
+        return;
+      }
+
+      if (type === 'login') {
+        const rawLogin = [];
+        const isDateTimeVal = v => {
+          if (v instanceof Date && !isNaN(v)) return true;
+          const s = String(v || '');
+          return /\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/.test(s);
+        };
+
+        // Leitura universal pela rawMatrix (funciona com ou sem cabeçalho, 1 coluna CSV ou várias colunas)
+        for (let idx = 0; idx < rawMatrix.length; idx++) {
+          const lineArr = rawMatrix[idx];
+          if (!lineArr || lineArr.length === 0) continue;
+
+          let cols = [];
+          if (lineArr.length === 1 && String(lineArr[0]).includes(',')) {
+            const line = String(lineArr[0] || '').trim();
+            if (!line) continue;
+            cols = (line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [])
+              .map(p => p.replace(/^"|"$/g, '').trim());
+          } else {
+            cols = lineArr.map(v => v instanceof Date ? v : String(v ?? '').replace(/^"|"$/g, '').trim());
+          }
+
+          // Encontra automaticamente as colunas de Data/Hora (Login e Logoff)
+          const dtIndices = [];
+          cols.forEach((v, i) => { if (isDateTimeVal(v)) dtIndices.push(i); });
+          if (dtIndices.length === 0) continue; // pula linhas de cabeçalho ou vazias
+
+          const dtIni = cols[dtIndices[0]];
+          const dtFim = dtIndices.length >= 2 ? cols[dtIndices[1]] : '';
+          const dataBR = parseDateBR(dtIni);
+          if (!dataBR) continue;
+
+          // Identifica Setor, Nome e Login pelas posições antes da primeira data
+          const setorRaw = cols[0] && !isDateTimeVal(cols[0]) ? String(cols[0]) : 'Turismo';
+          const nomeRaw = cols[1] && !isDateTimeVal(cols[1]) ? String(cols[1]) : '';
+          const loginId = cols[2] && !isDateTimeVal(cols[2]) ? String(cols[2]) : '';
+          const agKey = loginId || nomeRaw;
+          if (!agKey) continue;
+
+          const info = lookupDePara(agKey);
+          const { mes, tri } = getMesTrimestre(dataBR);
+          const loginSec = toSeconds(dtIni);
+          const logoffSec = toSeconds(dtFim);
+          const logadoSec = (logoffSec > loginSec && loginSec > 0) ? (logoffSec - loginSec) : 0;
+
+          rawLogin.push({
+            _data: dataBR,
+            _mes: mes,
+            _tri: tri,
+            _agente: info.nome !== agKey ? info.nome : (nomeRaw || agKey),
+            _supervisor: info.supervisor,
+            _setor: info.setor || setorRaw || 'Turismo',
+            _horario: info.horario || '',
+            _loginSec: loginSec,
+            _logoffSec: logoffSec,
+            _loginStr: loginSec ? fmtHMS(loginSec) : '',
+            _logoffStr: logoffSec ? fmtHMS(logoffSec) : '',
+            _logado: logadoSec,
+            _atraso: 0
+          });
+        }
+
+        // Calcula o atraso apenas no 1º login de cada agente por dia (turnos: 8h, 10h, 12h, 13h, 14h)
+        const firstByAgentDay = {};
+        rawLogin.forEach(r => {
+          const key = `${r._agente}__${r._data}`;
+          if (!firstByAgentDay[key] || (r._loginSec > 0 && r._loginSec < firstByAgentDay[key]._loginSec)) {
+            firstByAgentDay[key] = r;
+          }
+        });
+        Object.values(firstByAgentDay).forEach(r => {
+          if (r._loginSec > 0) {
+            const previsto = getTurnoPrevisto(r._loginSec, r._logoffSec, r._horario);
+            r._atraso = r._loginSec > previsto ? (r._loginSec - previsto) : 0;
+          }
+        });
+
+        state.login = rawLogin;
+        return;
+      }
+    }
+
+    function lookupLimite(tipo) {
+      const k = normKey(tipo);
+      if (['pausa 10-1', 'pausa - 10-1', 'pausa-10-1', 'pausa 10-2', 'pausa - 10-2', 'pausa-10-2'].includes(k)) return 659; // 00:10:59
+      if (['pausa 20', 'pausa - 20', 'pausa-20', 'alimentacao - 20', 'alimentacao 20', 'alimentacao-20'].includes(k)) return 1259; // 00:20:59
+      if (k.includes('tempo da pausa automatica excedido')) return 0; // 00:00:00 (toda a duração conta como atraso)
+      const found = state.limites.find(l => normKey(l.tipo) === k);
+      return found ? toSeconds(found.limite) : 0;
+    }
+
+    function recalculatePauses() {
+      for (const r of state.pausas) {
+        const lim = lookupLimite(r._tipo);
+        r._limite = lim;
+        if (isPausaAtrasoPermitida(r._tipo) && r._dur > lim) {
+          r._atraso = r._dur - lim;
+        } else {
+          r._atraso = 0;
+        }
+      }
+    }
+
+    // ===== Filtros =====
+    function updateAgentOptions() {
+      const sup = $('filter-supervisor').value;
+      const set = $('filter-setor').value;
+      const all = [...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login];
+      const filtered = all.filter(r =>
+        (!sup || r._supervisor === sup) &&
+        (!set || r._setor === set)
+      );
+      const el = $('filter-agente');
+      const cur = el.value;
+      const uniq = [...new Set(filtered.map(r => r._agente).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      el.innerHTML = `<option value="">Todos Agentes</option>` + uniq.map(v => `<option value="${v}">${v}</option>`).join('');
+      el.value = uniq.includes(cur) ? cur : '';
+    }
+
+    function populateFilters() {
+      const all = [...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login];
+      const fill = (id, values, labelAll) => {
+        const el = $(id);
+        const cur = el.value;
+        const uniq = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        el.innerHTML = `<option value="">${labelAll}</option>` + uniq.map(v => `<option value="${v}">${v}</option>`).join('');
+        if (uniq.includes(cur)) el.value = cur;
+      };
+      fill('filter-trimestre', all.map(r => r._tri), 'Todos os Trimestres');
+      fill('filter-mes', all.map(r => r._mes), 'Todos os Meses');
+      fill('filter-supervisor', all.map(r => r._supervisor), 'Todos Supervisores');
+      fill('filter-setor', all.map(r => r._setor), 'Todos Setores');
+      updateAgentOptions();
+    }
+
+    function filterRows(arr) {
+      const tri = $('filter-trimestre').value;
+      const mes = $('filter-mes').value;
+      const sup = $('filter-supervisor').value;
+      const set = $('filter-setor').value;
+      const ag = $('filter-agente').value;
+      return arr.filter(r =>
+        (!tri || r._tri === tri) &&
+        (!mes || r._mes === mes) &&
+        (!sup || r._supervisor === sup) &&
+        (!set || r._setor === set) &&
+        (!ag || r._agente === ag)
+      );
+    }
+
+    // ===== Renderização =====
+    function renderAll() {
+      const fAt = filterRows(state.atendidas);
+      const fPesq = filterRows(state.pesquisa);
+      const fPaus = filterRows(state.pausas);
+      const fLog = filterRows(state.login);
+
+      // Atualiza o cabeçalho do agente selecionado (nome completo + supervisão)
+      const agSel = $('filter-agente').value;
+      const bannerEl = $('selected-agent-banner');
+      if (agSel) {
+        const refRow = [...fAt, ...fPesq, ...fPaus, ...fLog].find(r => r._agente === agSel)
+          || [...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login].find(r => r._agente === agSel);
+        const supName = (refRow && refRow._supervisor) ? refRow._supervisor : (lookupDePara(agSel).supervisor || 'Sem Supervisor');
+        $('selected-agent-name').textContent = agSel;
+        $('selected-agent-supervisor').textContent = `Supervisão: ${supName}`;
+        bannerEl.classList.remove('hidden');
+      } else {
+        bannerEl.classList.add('hidden');
+      }
+
+      // KPIs
+      const totAtend = fAt.reduce((a, r) => a + r._qtd, 0);
+      const totTransf = fAt.reduce((a, r) => a + r._transf, 0);
+      const totConv = fAt.reduce((a, r) => a + r._conv, 0);
+      const tma = fAt.length > 0 ? totConv / fAt.length : 0;
+
+      const totResp = fPesq.length;
+      const somaNotas = fPesq.reduce((a, r) => a + (Number(r._nota) || 0), 0);
+      const mediaNota = totResp > 0 ? somaNotas / totResp : 0;
+      const pctPesq = totTransf > 0 ? (totResp / totTransf) * 100 : 0;
+      const pctTransf = totAtend > 0 ? (totTransf / totAtend) * 100 : 0;
+
+      const totAtrasoPausa = fPaus.reduce((a, r) => a + r._atraso, 0);
+      const toiletRows = fPaus.filter(r => normKey(r._tipo) === 'toilet');
+      const totToiletQtd = toiletRows.length;
+      const totToiletSec = toiletRows.reduce((a, r) => a + r._dur, 0);
+
+      const totLogado = fLog.reduce((a, r) => a + r._logado, 0);
+      const totAtrasoLogin = fLog.reduce((a, r) => a + r._atraso, 0);
+      const diasUnicosLogin = new Set(fLog.map(r => `${r._agente}__${r._data}`).filter(Boolean)).size;
+      const mediaLogado = diasUnicosLogin > 0 ? totLogado / diasUnicosLogin : 0;
+
+      $('kpi-atendidas').textContent = totAtend.toLocaleString('pt-BR');
+      $('kpi-atendidas-sub').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
+      $('kpi-tma').textContent = fmtMS(tma);
+      $('kpi-tma-sub').textContent = 'Tempo de conversação';
+      $('kpi-pesquisa').textContent = `${pctTransf.toFixed(0)}%`;
+      $('kpi-pesquisa-sub').textContent = `Meta: 85%`;
+      $('kpi-pesquisa-transf').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
+      $('kpi-nota-pesquisa').textContent = mediaNota.toFixed(2).replace('.', ',');
+      $('kpi-nota-pesquisa-sub').textContent = `${totResp.toLocaleString('pt-BR')} resp. (N1 • Sup • SAC)`;
+      $('kpi-pausas').textContent = fmtHMS(totAtrasoPausa);
+      $('kpi-pausas-sub').textContent = `Toilet: ${totToiletQtd} • tempo de pausa: ${fmtHMS(totToiletSec)}`;
+      $('kpi-login').textContent = fmtHMS(mediaLogado);
+      $('kpi-login-sub').textContent = `Atraso login: ${fmtHMS(totAtrasoLogin)}`;
+
+      // Consolidação por Agente
+      const mapAg = {};
+      const ensure = (ag, sup) => {
+        if (!mapAg[ag]) {
+          mapAg[ag] = {
+            agente: ag, supervisor: sup || 'Sem Supervisor',
+            atendidas: 0, transf: 0, conv: 0, convCnt: 0,
+            resp: 0, notaSum: 0,
+            pausaDur: 0, pausaAtraso: 0, toiletQtd: 0, toiletSec: 0,
+            loginAtraso: 0
+          };
+        }
+        return mapAg[ag];
+      };
+      fAt.forEach(r => {
+        const o = ensure(r._agente, r._supervisor);
+        o.atendidas += r._qtd;
+        o.transf += r._transf;
+        o.conv += r._conv;
+        o.convCnt += 1;
+      });
+      fPesq.forEach(r => { const o = ensure(r._agente, r._supervisor); o.resp += 1; o.notaSum += r._nota; });
+      fPaus.forEach(r => {
+        const o = ensure(r._agente, r._supervisor);
+        o.pausaDur += r._dur;
+        o.pausaAtraso += r._atraso;
+        if (normKey(r._tipo) === 'toilet') { o.toiletQtd += 1; o.toiletSec += r._dur; }
+      });
+      fLog.forEach(r => { const o = ensure(r._agente, r._supervisor); o.loginAtraso += r._atraso; });
+
+      const listAg = Object.values(mapAg).map(o => ({
+        ...o,
+        tma: o.convCnt > 0 ? o.conv / o.convCnt : 0,
+        ating: o.transf > 0 ? (o.resp / o.transf) * 100 : 0
+      }));
+
+      // Ranking
+      const sortBy = $('ranking-sort').value;
+      listAg.sort((a, b) => {
+        if (sortBy === 'atendidas') return b.atendidas - a.atendidas;
+        if (sortBy === 'tma') return a.tma - b.tma;
+        if (sortBy === 'pausa') return b.pausaAtraso - a.pausaAtraso;
+        return b.ating - a.ating;
+      });
+      $('tbody-ranking').innerHTML = listAg.map(o => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-semibold text-slate-900">${o.agente}</td>
+          <td class="px-4 py-2.5 text-slate-600">${o.supervisor}</td>
+          <td class="px-4 py-2.5 text-right font-medium">${o.atendidas.toLocaleString('pt-BR')}</td>
+          <td class="px-4 py-2.5 text-right">${o.transf.toLocaleString('pt-BR')}</td>
+          <td class="px-4 py-2.5 text-right font-mono">${fmtMS(o.tma)}</td>
+          <td class="px-4 py-2.5 text-right font-bold ${o.ating >= 85 ? 'text-emerald-600' : 'text-amber-600'}">${o.ating.toFixed(1)}%</td>
+          <td class="px-4 py-2.5 text-right font-mono text-red-600">${fmtHMS(o.pausaAtraso)}</td>
+          <td class="px-4 py-2.5 text-right font-mono">${fmtHMS(o.loginAtraso)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Nenhum dado encontrado.</td></tr>';
+
+      // Aba Atendidas
+      $('tbody-atendidas').innerHTML = fAt.slice(0, 200).map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2">${r._data}</td>
+          <td class="px-4 py-2 font-medium text-slate-900">${r._agente}</td>
+          <td class="px-4 py-2 text-slate-600">${r._supervisor}</td>
+          <td class="px-4 py-2 text-right">${r._qtd}</td>
+          <td class="px-4 py-2 text-right">${r._transf}</td>
+          <td class="px-4 py-2 text-right font-mono">${fmtHMS(r._conv)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Nenhum registro.</td></tr>';
+
+      // Aba Pausas (Resumo por Agente)
+      const pausasSort = [...listAg].filter(o => o.pausaDur > 0).sort((a, b) => b.pausaAtraso - a.pausaAtraso);
+      $('tbody-pausas-resumo').innerHTML = pausasSort.map(o => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2 font-medium text-slate-900">${o.agente}</td>
+          <td class="px-4 py-2 text-slate-600">${o.supervisor}</td>
+          <td class="px-4 py-2 text-right font-mono">${fmtHMS(o.pausaDur)}</td>
+          <td class="px-4 py-2 text-right font-mono text-red-600 font-semibold">${fmtHMS(o.pausaAtraso)}</td>
+          <td class="px-4 py-2 text-right">${o.toiletQtd}</td>
+          <td class="px-4 py-2 text-right font-mono">${fmtHMS(o.toiletSec)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Nenhum registro.</td></tr>';
+
+      // Aba Pausas (Resumo de todas as pausas que NÃO são NR-17)
+      const mapNaoNR17 = {};
+      fPaus.forEach(r => {
+        if (!isPausaAtrasoPermitida(r._tipo)) {
+          if (!mapNaoNR17[r._tipo]) {
+            mapNaoNR17[r._tipo] = { tipo: r._tipo, qtd: 0, dur: 0 };
+          }
+          mapNaoNR17[r._tipo].qtd += 1;
+          mapNaoNR17[r._tipo].dur += r._dur;
+        }
+      });
+      const listNaoNR17 = Object.values(mapNaoNR17).sort((a, b) => b.dur - a.dur);
+      $('tbody-pausas-nao-nr17').innerHTML = listNaoNR17.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2 font-medium text-slate-900">${item.tipo}</td>
+          <td class="px-4 py-2 text-right">${item.qtd.toLocaleString('pt-BR')}</td>
+          <td class="px-4 py-2 text-right font-mono">${fmtHMS(item.dur)}</td>
+          <td class="px-4 py-2 text-right font-semibold text-blue-600">${Math.round(item.dur / 60).toLocaleString('pt-BR')} min</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Nenhuma pausa fora da NR-17 encontrada.</td></tr>';
+
+      // Aba Login
+      $('tbody-login').innerHTML = fLog.slice(0, 200).map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2">${r._data}</td>
+          <td class="px-4 py-2 font-medium text-slate-900">${r._agente}</td>
+          <td class="px-4 py-2 text-slate-600">${r._supervisor}</td>
+          <td class="px-4 py-2 text-right font-mono">${r._loginStr}</td>
+          <td class="px-4 py-2 text-right font-mono">${r._logoffStr}</td>
+          <td class="px-4 py-2 text-right font-mono">${fmtHMS(r._logado)}</td>
+          <td class="px-4 py-2 text-right font-mono text-red-600">${fmtHMS(r._atraso)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Nenhum registro.</td></tr>';
+
+      renderCharts(fAt, fPesq, listAg);
+    }
+
+    function renderCharts(fAt, fPesq, listAg) {
+      const byDay = {};
+      fAt.forEach(r => { if (r._data) { byDay[r._data] = byDay[r._data] || { at: 0, nSum: 0, nCnt: 0 }; byDay[r._data].at += r._qtd; } });
+      fPesq.forEach(r => { if (r._data) { byDay[r._data] = byDay[r._data] || { at: 0, nSum: 0, nCnt: 0 }; byDay[r._data].nSum += r._nota; byDay[r._data].nCnt += 1; } });
+      const days = Object.keys(byDay).sort((a, b) => a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')));
+
+      if (state.charts.evolucao) state.charts.evolucao.destroy();
+      state.charts.evolucao = new Chart($('chart-evolucao'), {
+        data: {
+          labels: days,
+          datasets: [
+            { type: 'bar', label: 'Atendidas', data: days.map(d => byDay[d].at), backgroundColor: '#2563eb', borderRadius: 4, yAxisID: 'y' },
+            { type: 'line', label: 'Nota de Pesquisa', data: days.map(d => byDay[d].nCnt ? (byDay[d].nSum / byDay[d].nCnt).toFixed(2) : null), borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.3, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true }, y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } } }
+        }
+      });
+
+      const naMeta = listAg.filter(a => a.ating >= 85).length;
+      const atencao = listAg.filter(a => a.ating >= 70 && a.ating < 85).length;
+      const critico = listAg.filter(a => a.ating < 70).length;
+      if (state.charts.dist) state.charts.dist.destroy();
+      state.charts.dist = new Chart($('chart-distribuicao'), {
+        type: 'doughnut',
+        data: { labels: ['Na Meta', 'Atenção', 'Crítico'], datasets: [{ data: [naMeta, atencao, critico], backgroundColor: ['#2563eb', '#f97316', '#8b5cf6'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+      });
+
+      const top5 = [...listAg].sort((a, b) => b.ating - a.ating).slice(0, 5);
+      if (state.charts.top) state.charts.top.destroy();
+      state.charts.top = new Chart($('chart-top-agentes'), {
+        type: 'bar',
+        data: { labels: top5.map(a => a.agente), datasets: [{ label: '% Ating.', data: top5.map(a => Number(a.ating.toFixed(1))), backgroundColor: '#2563eb', borderRadius: 4 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 100 } } }
+      });
+    }
+
+    // ===== Auto-load GitHub =====
+    async function tryFetchExcel(candidates, type, append = false) {
+      for (const name of candidates) {
+        try {
+          const res = await fetch(encodeURI(name) + '?v=' + Date.now());
+          if (!res.ok) continue;
+          const buf = await res.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+          const prev = append ? [...state[type]] : [];
+          processWorkbook(wb, type);
+          if (append && prev.length) {
+            state[type] = [...prev, ...state[type]];
+          }
+          return true;
+        } catch (e) {}
+      }
+      return false;
+    }
+
+    async function loadMonthlyBases(type, baseName, exts) {
+      const mesesMap = [
+        ['01', 'jan'], ['02', 'fev'], ['03', 'mar'], ['04', 'abr'],
+        ['05', 'mai'], ['06', 'jun'], ['07', 'jul'], ['08', 'ago'],
+        ['09', 'set'], ['10', 'out'], ['11', 'nov'], ['12', 'dez']
+      ];
+      const anos = ['26', '27'];
+      let carregados = 0;
+
+      // Busca todos os arquivos no padrão: 10_out_26_Atendidas.xls, 11_nov_26_Atendidas.xls, etc.
+      for (const ano of anos) {
+        for (const [num, sigla] of mesesMap) {
+          const prefixo = `${num}_${sigla}_${ano}_${baseName}`;
+          const candidates = exts.map(ext => `${prefixo}.${ext}`);
+          const ok = await tryFetchExcel(candidates, type, true);
+          if (ok) carregados++;
+        }
+      }
+
+      // Fallback para o nome antigo sem prefixo de data, caso ainda exista no repositório
+      if (carregados === 0) {
+        const fallbackCandidates = exts.map(ext => `${baseName}.${ext}`);
+        const ok = await tryFetchExcel(fallbackCandidates, type, false);
+        if (ok) carregados++;
+      }
+
+      return carregados;
+    }
+
+    async function autoLoadBases() {
+      await tryFetchExcel(['De para.xlsx', 'De para.xls', 'DePara.xlsx', 'De_para.xlsx'], 'depara');
+      await tryFetchExcel(['Limite de Pausas.xlsx', 'Limite de pausas.xlsx', 'Limite de Pausas.xls', 'Limites.xlsx'], 'limites');
+
+      const [cAt, cPeN1, cPeSup, cPeSac, cPa, cLo] = await Promise.all([
+        loadMonthlyBases('atendidas', 'Atendidas', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pesquisa', 'Pesquisa_N1', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pesquisa', 'Pesquisa_Suporte', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pesquisa', 'Pesquisa_SAC', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pausas', 'Pausas', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('login', 'Login', ['csv', 'xls', 'xlsx'])
+      ]);
+
+      // Fallback caso não encontre os 3 arquivos separados e exista apenas Pesquisa
+      let cPe = cPeN1 + cPeSup + cPeSac;
+      if (cPe === 0) {
+        cPe = await loadMonthlyBases('pesquisa', 'Pesquisa', ['xls', 'xlsx', 'csv']);
+      }
+
+      populateFilters();
+      renderAll();
+      const totalArquivos = cAt + cPe + cPa + cLo;
+      $('status-autoload').textContent = `Bases sincronizadas (${totalArquivos} arquivo(s) mensal(is)).`;
+    }
+
+    // ===== Eventos =====
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        ['dashboard', 'atendidas', 'pausas', 'login'].forEach(t => {
+          $('tab-' + t).classList.toggle('hidden', t !== tab);
+        });
+      });
+    });
+
+    ['filter-trimestre', 'filter-mes', 'filter-supervisor', 'filter-setor', 'filter-agente', 'ranking-sort'].forEach(id => {
+      $(id).addEventListener('change', () => {
+        if (id === 'filter-supervisor' || id === 'filter-setor') {
+          updateAgentOptions();
+        }
+        renderAll();
+      });
+    });
+
+    $('btn-reset-filters').addEventListener('click', () => {
+      ['filter-trimestre', 'filter-mes', 'filter-supervisor', 'filter-setor', 'filter-agente'].forEach(id => $(id).value = '');
+      updateAgentOptions();
+      renderAll();
+    });
+
+    $('btn-export-excel').addEventListener('click', () => {
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(filterRows(state.atendidas));
+      XLSX.utils.book_append_sheet(wb, ws, 'Atendidas');
+      XLSX.writeFile(wb, 'Desempenho_Individual_Turismo.xlsx');
+    });
+
+    window.addEventListener('load', () => {
+      if (window.lucide) lucide.createIcons();
+      autoLoadBases();
+    });
+  </script>
+</body>
+</html>
