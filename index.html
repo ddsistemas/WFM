@@ -401,7 +401,9 @@
 
     const isPausaAtrasoPermitida = tipo => {
       const k = normKey(tipo);
-      return PAUSAS_ATRASO_PERMITIDAS.has(k) || k.includes('tempo da pausa automatica excedido');
+      return PAUSAS_ATRASO_PERMITIDAS.has(k) ||
+        k.includes('pausa automatica excedido') ||
+        k.includes('pausa automatica excedida');
     };
 
     const DEFAULT_LIMITES = [
@@ -791,7 +793,7 @@
       const k = normKey(tipo);
       if (['pausa 10-1', 'pausa - 10-1', 'pausa-10-1', 'pausa 10-2', 'pausa - 10-2', 'pausa-10-2'].includes(k)) return 659; // 00:10:59
       if (['pausa 20', 'pausa - 20', 'pausa-20', 'alimentacao - 20', 'alimentacao 20', 'alimentacao-20'].includes(k)) return 1259; // 00:20:59
-      if (k.includes('tempo da pausa automatica excedido')) return 0; // 00:00:00 (toda a duração conta como atraso)
+      if (k.includes('pausa automatica excedido') || k.includes('pausa automatica excedida')) return 0; // 00:00:00 (toda a duração conta como atraso)
       const found = state.limites.find(l => normKey(l.tipo) === k);
       return found ? toSeconds(found.limite) : 0;
     }
