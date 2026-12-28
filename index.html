@@ -883,6 +883,7 @@
 
       const falhaAutoRows = fPaus.filter(r => isPausaFalhaAuto(r._tipo));
       const totFalhaAutoSec = falhaAutoRows.reduce((a, r) => a + r._dur, 0);
+      const totFalhaAutoQtd = falhaAutoRows.length;
       const toiletRows = fPaus.filter(r => normKey(r._tipo) === 'toilet');
       const totToiletQtd = toiletRows.length;
       const totToiletSec = toiletRows.reduce((a, r) => a + r._dur, 0);
@@ -902,7 +903,7 @@
       $('kpi-nota-pesquisa').textContent = mediaNota.toFixed(2).replace('.', ',');
       $('kpi-nota-pesquisa-sub').textContent = `${totResp.toLocaleString('pt-BR')} resp. (N1 • Sup • SAC)`;
       $('kpi-pausas').textContent = fmtHMS(totFalhaAutoSec);
-      $('kpi-pausas-sub').textContent = `Toilet: ${totToiletQtd} • tempo de pausa: ${fmtHMS(totToiletSec)}`;
+      $('kpi-pausas-sub').textContent = `Falha auto.: ${totFalhaAutoQtd} • Toilet: ${totToiletQtd} (${fmtHMS(totToiletSec)})`;
       $('kpi-login').textContent = fmtHMS(mediaLogado);
       $('kpi-login-sub').textContent = `Atraso login: ${fmtHMS(totAtrasoLogin)}`;
 
