@@ -192,7 +192,7 @@
             <p id="kpi-nota-pesquisa-sub" class="text-xs text-slate-500 mt-1">0 resp. (N1 • Sup • SAC)</p>
           </div>
 
-          <!-- 5. Atraso de Pausas -->
+          <!-- 5. Atraso de Pausas (Pausa por Falha - Tempo da pausa automática excedido) -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-semibold text-slate-500">Atraso de Pausas</p>
@@ -399,15 +399,14 @@
       'pausa por falha (tempo da pausa automatica excedido)'
     ]);
 
-    const isPausaAtrasoPermitida = tipo => {
-      const k = normKey(tipo);
-      return PAUSAS_ATRASO_PERMITIDAS.has(k) ||
-        (k.includes('pausa automatica') && k.includes('excedid'));
-    };
-
     const isPausaFalhaAuto = tipo => {
       const k = normKey(tipo);
       return k.includes('pausa automatica') && k.includes('excedid');
+    };
+
+    const isPausaAtrasoPermitida = tipo => {
+      const k = normKey(tipo);
+      return PAUSAS_ATRASO_PERMITIDAS.has(k) || isPausaFalhaAuto(tipo);
     };
 
     const DEFAULT_LIMITES = [
@@ -459,13 +458,11 @@
 
     const getVal = (row, keys) => {
       const entries = Object.entries(row);
-      // Primeiro: busca correspondência exata (evita pegar telefone/protocolo)
       for (const k of keys) {
         const nk = normKey(k);
         const found = entries.find(([ek]) => normKey(ek) === nk);
         if (found && found[1] !== undefined && found[1] !== null && found[1] !== '') return found[1];
       }
-      // Segundo: busca parcial
       for (const k of keys) {
         const nk = normKey(k);
         const found = entries.find(([ek]) => normKey(ek).includes(nk));
@@ -616,7 +613,6 @@
           const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio']));
           const { mes, tri } = getMesTrimestre(dataBR);
 
-          // Fórmulas exatas das colunas Z (Atendidas) e AA (Transferidas)
           const condDeslig = normKey(getVal(r, ['condicao de desligamento', 'condicao desligamento']));
           const destTransf = String(getVal(r, ['destino transferencia', 'destino transf', 'destino_transferencia']) || '').trim().replace(/\.0$/, '');
           const isDestinoValido = DESTINOS_VALIDOS.has(destTransf);
@@ -625,12 +621,10 @@
           if (condDeslig === 'chamada normal' || (condDeslig === 'chamada transferida' && isDestinoValido)) {
             qtd = 1;
           } else if (!condDeslig && getVal(r, ['atendidas', 'qtd', 'quantidade', 'chamadas']) !== '') {
-            // Fallback caso a planilha já venha consolidada sem a coluna Condição de Desligamento
             qtd = Number(getVal(r, ['atendidas', 'qtd', 'quantidade', 'chamadas'])) || 0;
           }
 
           const transf = isDestinoValido ? 1 : 0;
-          // Coluna H (Tempo de Conversação) já vem em segundos na planilha Atendidas
           const convRaw = getVal(r, ['tempo de conversacao', 'tempo conversacao', 'conversacao', 'conv', 'falando']);
           let conv = 0;
           if (typeof convRaw === 'number') {
@@ -718,7 +712,6 @@
           return /\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/.test(s);
         };
 
-        // Leitura universal pela rawMatrix (funciona com ou sem cabeçalho, 1 coluna CSV ou várias colunas)
         for (let idx = 0; idx < rawMatrix.length; idx++) {
           const lineArr = rawMatrix[idx];
           if (!lineArr || lineArr.length === 0) continue;
@@ -733,17 +726,15 @@
             cols = lineArr.map(v => v instanceof Date ? v : String(v ?? '').replace(/^"|"$/g, '').trim());
           }
 
-          // Encontra automaticamente as colunas de Data/Hora (Login e Logoff)
           const dtIndices = [];
           cols.forEach((v, i) => { if (isDateTimeVal(v)) dtIndices.push(i); });
-          if (dtIndices.length === 0) continue; // pula linhas de cabeçalho ou vazias
+          if (dtIndices.length === 0) continue;
 
           const dtIni = cols[dtIndices[0]];
           const dtFim = dtIndices.length >= 2 ? cols[dtIndices[1]] : '';
           const dataBR = parseDateBR(dtIni);
           if (!dataBR) continue;
 
-          // Identifica Setor, Nome e Login pelas posições antes da primeira data
           const setorRaw = cols[0] && !isDateTimeVal(cols[0]) ? String(cols[0]) : 'Turismo';
           const nomeRaw = cols[1] && !isDateTimeVal(cols[1]) ? String(cols[1]) : '';
           const loginId = cols[2] && !isDateTimeVal(cols[2]) ? String(cols[2]) : '';
@@ -773,7 +764,6 @@
           });
         }
 
-        // Calcula o atraso apenas no 1º login de cada agente por dia (turnos: 8h, 10h, 12h, 13h, 14h)
         const firstByAgentDay = {};
         rawLogin.forEach(r => {
           const key = `${r._agente}__${r._data}`;
@@ -795,9 +785,9 @@
 
     function lookupLimite(tipo) {
       const k = normKey(tipo);
-      if (['pausa 10-1', 'pausa - 10-1', 'pausa-10-1', 'pausa 10-2', 'pausa - 10-2', 'pausa-10-2'].includes(k)) return 659; // 00:10:59
-      if (['pausa 20', 'pausa - 20', 'pausa-20', 'alimentacao - 20', 'alimentacao 20', 'alimentacao-20'].includes(k)) return 1259; // 00:20:59
-      if (isPausaFalhaAuto(tipo)) return 0; // 00:00:00 (toda a duração conta como atraso)
+      if (['pausa 10-1', 'pausa - 10-1', 'pausa-10-1', 'pausa 10-2', 'pausa - 10-2', 'pausa-10-2'].includes(k)) return 659;
+      if (['pausa 20', 'pausa - 20', 'pausa-20', 'alimentacao - 20', 'alimentacao 20', 'alimentacao-20'].includes(k)) return 1259;
+      if (isPausaFalhaAuto(tipo)) return 0;
       const found = state.limites.find(l => normKey(l.tipo) === k);
       return found ? toSeconds(found.limite) : 0;
     }
@@ -868,7 +858,6 @@
       const fPaus = filterRows(state.pausas);
       const fLog = filterRows(state.login);
 
-      // Atualiza o cabeçalho do agente selecionado (nome completo + supervisão)
       const agSel = $('filter-agente').value;
       const bannerEl = $('selected-agent-banner');
       if (agSel) {
@@ -882,7 +871,6 @@
         bannerEl.classList.add('hidden');
       }
 
-      // KPIs
       const totAtend = fAt.reduce((a, r) => a + r._qtd, 0);
       const totTransf = fAt.reduce((a, r) => a + r._transf, 0);
       const totConv = fAt.reduce((a, r) => a + r._conv, 0);
@@ -891,10 +879,8 @@
       const totResp = fPesq.length;
       const somaNotas = fPesq.reduce((a, r) => a + (Number(r._nota) || 0), 0);
       const mediaNota = totResp > 0 ? somaNotas / totResp : 0;
-      const pctPesq = totTransf > 0 ? (totResp / totTransf) * 100 : 0;
       const pctTransf = totAtend > 0 ? (totTransf / totAtend) * 100 : 0;
 
-      const totAtrasoPausa = fPaus.reduce((a, r) => a + r._atraso, 0);
       const falhaAutoRows = fPaus.filter(r => isPausaFalhaAuto(r._tipo));
       const totFalhaAutoSec = falhaAutoRows.reduce((a, r) => a + r._dur, 0);
       const toiletRows = fPaus.filter(r => normKey(r._tipo) === 'toilet');
@@ -920,7 +906,6 @@
       $('kpi-login').textContent = fmtHMS(mediaLogado);
       $('kpi-login-sub').textContent = `Atraso login: ${fmtHMS(totAtrasoLogin)}`;
 
-      // Consolidação por Agente
       const mapAg = {};
       const ensure = (ag, sup) => {
         if (!mapAg[ag]) {
@@ -956,7 +941,6 @@
         ating: o.transf > 0 ? (o.resp / o.transf) * 100 : 0
       }));
 
-      // Ranking
       const sortBy = $('ranking-sort').value;
       listAg.sort((a, b) => {
         if (sortBy === 'atendidas') return b.atendidas - a.atendidas;
@@ -977,7 +961,6 @@
         </tr>
       `).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Nenhum dado encontrado.</td></tr>';
 
-      // Aba Atendidas
       $('tbody-atendidas').innerHTML = fAt.slice(0, 200).map(r => `
         <tr class="hover:bg-slate-50">
           <td class="px-4 py-2">${r._data}</td>
@@ -989,7 +972,6 @@
         </tr>
       `).join('') || '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Nenhum registro.</td></tr>';
 
-      // Aba Pausas (Resumo por Agente)
       const pausasSort = [...listAg].filter(o => o.pausaDur > 0).sort((a, b) => b.pausaAtraso - a.pausaAtraso);
       $('tbody-pausas-resumo').innerHTML = pausasSort.map(o => `
         <tr class="hover:bg-slate-50">
@@ -1002,7 +984,6 @@
         </tr>
       `).join('') || '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Nenhum registro.</td></tr>';
 
-      // Aba Pausas (Resumo de todas as pausas que NÃO são NR-17)
       const mapNaoNR17 = {};
       fPaus.forEach(r => {
         if (!isPausaAtrasoPermitida(r._tipo)) {
@@ -1023,7 +1004,6 @@
         </tr>
       `).join('') || '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Nenhuma pausa fora da NR-17 encontrada.</td></tr>';
 
-      // Aba Login
       $('tbody-login').innerHTML = fLog.slice(0, 200).map(r => `
         <tr class="hover:bg-slate-50">
           <td class="px-4 py-2">${r._data}</td>
@@ -1107,7 +1087,6 @@
       const anos = ['26', '27'];
       let carregados = 0;
 
-      // Busca todos os arquivos no padrão: 10_out_26_Atendidas.xls, 11_nov_26_Atendidas.xls, etc.
       for (const ano of anos) {
         for (const [num, sigla] of mesesMap) {
           const prefixo = `${num}_${sigla}_${ano}_${baseName}`;
@@ -1117,7 +1096,6 @@
         }
       }
 
-      // Fallback para o nome antigo sem prefixo de data, caso ainda exista no repositório
       if (carregados === 0) {
         const fallbackCandidates = exts.map(ext => `${baseName}.${ext}`);
         const ok = await tryFetchExcel(fallbackCandidates, type, false);
@@ -1140,7 +1118,6 @@
         loadMonthlyBases('login', 'Login', ['csv', 'xls', 'xlsx'])
       ]);
 
-      // Fallback caso não encontre os 3 arquivos separados e exista apenas Pesquisa
       let cPe = cPeN1 + cPeSup + cPeSac;
       if (cPe === 0) {
         cPe = await loadMonthlyBases('pesquisa', 'Pesquisa', ['xls', 'xlsx', 'csv']);
