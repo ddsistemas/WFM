@@ -239,7 +239,10 @@ else:
 # --- RESULTADOS PROJETADOS COM A ESCALA ESCOLHIDA ---
 agentes_liq_escalados = escalados * (1.0 - shrinkage)
 ns_obtido = np.array([delay_q(e, n, espera_alvo, t) for e, n, t in zip(erlangs, agentes_liq_escalados, tmas)])
-tme_obtido = np.array([asa(e, n, t) if v > 0 else 0.0 for e, n, t, v in zip(erlangs, agentes_liq_escalados, tmas, volumes)])
+tme_obtido = np.array([
+    min(asa(e, n, t), 1800.0) if (v > 0 and n > e) else 0.0
+    for e, n, t, v in zip(erlangs, agentes_liq_escalados, tmas, volumes)
+])
 ocupacao = np.where(escalados > 0, (volumes * tmas) / (escalados * intervalo_seg), 0.0)
 
 # --- KPIS PRINCIPAIS (EM CARTÕES) ---
