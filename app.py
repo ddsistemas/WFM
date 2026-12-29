@@ -1,4 +1,3 @@
-import os
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -10,8 +9,8 @@ from motor_wfm import (
 )
 
 st.set_page_config(
-    page_title="Flux - Workforce Management",
-    page_icon="logo_flux.png" if os.path.exists("logo_flux.png") else "📊",
+    page_title="Dimensionamento",
+    page_icon="📊",
     layout="wide"
 )
 
@@ -41,17 +40,11 @@ section[data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"]
 </style>
 """, unsafe_allow_html=True)
 
-# --- LOGO E CABEÇALHO CENTRALIZADO ---
-if os.path.exists("logo_flux.png"):
-    c_esq, c_centro, c_dir = st.columns([1.2, 2, 1.2])
-    with c_centro:
-        st.image("logo_flux.png", use_container_width=True)
-    st.markdown("<div style='margin-bottom: 25px;'></div>", unsafe_allow_html=True)
-else:
-    st.markdown(
-        "<h1 style='text-align: center; margin-bottom: 35px;'>Flux - Workforce Management</h1>",
-        unsafe_allow_html=True
-    )
+# --- TÍTULO CENTRALIZADO ---
+st.markdown(
+    "<h1 style='text-align: center; margin-bottom: 35px;'>Dimensionamento</h1>",
+    unsafe_allow_html=True
+)
 
 # --- BARRA LATERAL ---
 with st.sidebar:
@@ -93,7 +86,7 @@ with st.sidebar:
             vol_dia = int(round(vol_detectado * (1 + crescimento_pct / 100.0)))
             st.caption(f"Volume base detectado: **{vol_detectado:,}** | Projetado: **{vol_dia:,}**")
         else:
-            vol_dia = st.number_input("Volume Previsto Dia (ligações)", min_value=10, max_value=500000, value=vol_detectado, step=100)
+            vol_dia = st.number_input("Volume Previsto Dia (ligações)", min_value=10, max_value=500000, value=max(10, vol_detectado), step=100)
 
         usar_tma_faixa = st.checkbox("Usar TMA específico de cada faixa horária", value=True)
         tma_global = st.number_input("TMA Global / Fallback (segundos)", min_value=30, max_value=3600, value=tma_detectado, step=10)
@@ -239,7 +232,10 @@ else:
 # --- RESULTADOS PROJETADOS COM A ESCALA ESCOLHIDA ---
 agentes_liq_escalados = escalados * (1.0 - shrinkage)
 ns_obtido = np.array([delay_q(e, n, espera_alvo, t) for e, n, t in zip(erlangs, agentes_liq_escalados, tmas)])
-tme_obtido = np.array([asa(e, n, t) if v > 0 else 0.0 for e, n, t, v in zip(erlangs, agentes_liq_escalados, tmas, volumes)])
+tme_obtido = np.array([
+    min(asa(e, n, t), 1800.0) if (v > 0 and n > e) else 0.0
+    for e, n, t, v in zip(erlangs, agentes_liq_escalados, tmas, volumes)
+])
 ocupacao = np.where(escalados > 0, (volumes * tmas) / (escalados * intervalo_seg), 0.0)
 
 # --- KPIS PRINCIPAIS (EM CARTÕES) ---
